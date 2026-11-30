@@ -105,6 +105,11 @@ nav button{font-size:10px}nav svg{width:20px;height:20px}
 .err{color:#e5484d}.mcard{cursor:pointer}.pal{font-size:11px}.xs{font-size:12px;color:var(--mu);margin-top:4px}
 .mini{display:grid;place-items:center}.mini svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html{background:var(--bg)}body{min-height:100dvh}
+.plist{max-height:340px;overflow:auto}
+.pick{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--field);border:0;border-radius:14px;padding:11px 12px;margin-bottom:6px;font:500 14px inherit;font-family:inherit;color:var(--tx);cursor:pointer}
+.pick.on{box-shadow:inset 0 0 0 2px var(--ac)}.pick .pl{flex:1}
+.pick .ck{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--mu);display:grid;place-items:center;font-size:13px;color:#fff;flex:none}.pick.on .ck{background:var(--ac);border-color:var(--ac)}
+.btn[disabled]{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -120,7 +125,7 @@ const fmt=d=>new Date(d).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',m
 const ini=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
 const LOGO=c=>`<picture><source media="(prefers-color-scheme: dark)" srcset="logo-branco.png"><img class="logo" src="logo-cor.png" alt="Casa Viva Fortaleza"${c||''}></picture>`;
 const IC={home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',esc:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>',mus:'<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',pes:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.4 0 4 1.7 4 4"/></svg>'};
-let S={tab:'home',mode:'in',me:null,uid:null,vin:[],esc:[],min:{},fun:{},ev:[],menu:false,mus:[],set:[],q:'',mEv:null,mForm:null,sf:[],hist:[],sem:[],fEdit:null,hl:null,hlS:null,pal:[],rep:[],cels:[],celOpen:false,celEd:null,addFor:null,pmin:null,eq:[],lid:[],todos:[],page:'',av:[],an:[],anList:[],anMes:null,aForm:false};
+let S={tab:'home',mode:'in',me:null,uid:null,vin:[],esc:[],min:{},fun:{},ev:[],menu:false,mus:[],set:[],q:'',mEv:null,mForm:null,sf:[],hist:[],sem:[],fEdit:null,hl:null,hlS:null,pal:[],rep:[],cels:[],celOpen:false,celEd:null,addFor:null,lote:{m:null,evs:[],sel:{},open:null},palSel:[],palMin:null,palTx:'',pmin:null,eq:[],lid:[],todos:[],page:'',av:[],an:[],anList:[],anMes:null,aForm:false};
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3800)}
 
 async function authView(){
@@ -236,11 +241,31 @@ function pgAdmin(){
   const cel=`<div class="card"><div class="row" data-act="cel-toggle" style="cursor:pointer"><b>Células <span class="mu sm">(${S.cels.length})</span></b><span class="mu">${S.celOpen?'▴':'▾'}</span></div>${S.celOpen?`<div style="margin-top:8px">${S.cels.map(c=>S.celEd===c.id?`<div style="padding:8px 0"><input id="cEd" value="${esc(c.nome)}"><div class="row2" style="flex-wrap:wrap;align-items:center"><button class="btn sm" data-act="cel-ren" data-id="${c.id}">Salvar</button><button class="btn alt sm" data-act="cel-tog" data-id="${c.id}" data-p="${c.ativa?0:1}">${c.ativa?'Desativar':'Ativar'}</button><button class="ghost" data-act="cel-edit-x">Cancelar</button></div></div>`:`<div class="row" style="padding:6px 0"><span>${esc(c.nome)}${c.ativa?'':' <span class="mu sm">· inativa</span>'}</span><span class="acts"><span class="mu sm">${S.todos.filter(x=>x.celula_id===c.id).length}</span><button class="mini" data-act="cel-edit" data-id="${c.id}" aria-label="Editar">${PEN}</button></span></div>`).join('')}<div class="xs">Sem célula: ${S.todos.filter(x=>x.sem_celula).length} · Ainda não informaram: ${S.todos.filter(x=>!x.celula_id&&!x.sem_celula).length}</div><div class="row2" style="align-items:center"><input id="cNew" placeholder="Nome da nova célula" style="margin:0"><button class="btn sm" data-act="cel-add">Nova célula</button></div></div>`:''}</div>`;
   const adm=`<div class="card"><b>Administradores</b>${S.todos.filter(x=>x.admin_geral).map(a=>`<div class="row" style="padding:6px 0"><span>${esc(a.nome_completo)}${a.id===S.me.id?' <span class="mu sm">(você)</span>':''}</span>${a.id===S.me.id||nAdm<=1?'':`<button class="ghost" data-act="adm-rm" data-s="${a.id}" data-n="${esc(a.nome_completo)}">Remover</button>`}</div>`).join('')}<div class="row2" style="align-items:center"><select id="admSel" style="margin:0">${S.todos.filter(x=>!x.admin_geral).map(x=>`<option value="${x.id}">${esc(x.nome_completo)}</option>`).join('')||'<option value="">Ninguém para promover</option>'}</select><button class="btn sm" data-act="adm-add">Tornar admin</button></div></div>`;
   return `<h2>Administração</h2>${cel}${adm}`}
+function futuros(){return S.ev.filter(e=>new Date(e.inicio)>Date.now()-144e5).slice(0,16)}
+function loteCard(mm){
+  const L=S.lote,m=L.m&&mm.some(x=>x.id===L.m)?L.m:mm[0].id;L.m=m;
+  const cnt=e=>S.esc.filter(x=>x.evento_id===e.id&&x.ministerio_id===m).length;
+  const rows=futuros().map(e=>{const on=L.evs.includes(e.id);return `<button class="pick${on?' on':''}" data-act="lt-ev" data-id="${e.id}"><span class="ck">${on?'✓':''}</span><span class="pl"><b>${esc(fmt(e.inicio))}</b>${e.ceia?' <span class="tag pendente">Ceia</span>':''}</span><span class="mu sm">${cnt(e)} escalados</span></button>`}).join('');
+  return `<h2>Montar escala</h2><div class="card"><label>Ministério<select id="lM">${mm.map(x=>`<option value="${x.id}"${x.id===m?' selected':''}>${esc(x.nome)}</option>`).join('')}</select></label><div class="row" style="margin-bottom:8px"><span class="mu sm">Escolha os cultos</span><span class="acts"><button class="ghost" data-act="lt-all">Todos</button><button class="ghost" data-act="lt-none">Limpar</button></span></div><div class="plist">${rows||'<div class="mu sm">Nenhum culto cadastrado.</div>'}</div><button class="btn" style="margin-top:12px" data-act="lt-go"${L.evs.length?'':' disabled'}>Criar escala${L.evs.length?' ('+L.evs.length+' culto'+(L.evs.length>1?'s':'')+')':''}</button></div>`}
+function pgLote(){
+  const L=S.lote,m=S.min[L.m],evs=S.ev.filter(e=>L.evs.includes(e.id));
+  if(!m||!evs.length)return '<div class="card mu">Escolha os cultos primeiro.</div>';
+  const fns=Object.values(S.fun).filter(f=>f.ministerio_id===L.m),usados=new Set(Object.values(L.sel).flat());
+  const nome=sid=>((S.vin.find(v=>v.servo_id===sid&&v.ministerio_id===L.m)||{}).servos||{}).nome_completo||'—';
+  const livres=f=>S.vin.filter(v=>v.ministerio_id===L.m&&v.aprovado&&!v.pausado&&!usados.has(v.servo_id)&&(!S.sf.some(x=>x.servo_id===v.servo_id&&x.ministerio_id===L.m)||S.sf.some(x=>x.servo_id===v.servo_id&&x.funcao_id===f.id))&&!evs.some(e=>S.esc.some(x=>x.evento_id===e.id&&x.servo_id===v.servo_id)));
+  const fcard=f=>{const sel=L.sel[f.id]||[],open=L.open===f.id,opts=livres(f);return `<div class="card"><div class="row"><b>${esc(f.nome)}</b><button class="mini" data-act="lt-open" data-f="${f.id}" aria-label="Adicionar pessoa">${open?'−':'+'}</button></div><div class="chips" style="margin-top:8px">${sel.length?sel.map(sid=>`<span class="chip">${esc(nome(sid))} <button class="ghost" data-act="lt-rm" data-f="${f.id}" data-s="${sid}" aria-label="Remover" style="padding:0 0 0 6px">✕</button></span>`).join(''):'<span class="mu sm">Ninguém ainda</span>'}</div>${open?`<div class="plist" style="margin-top:10px">${opts.length?opts.map(v=>`<button class="pick" data-act="lt-add" data-f="${f.id}" data-s="${v.servo_id}"><span class="pl">${esc(v.servos?.nome_completo)}</span></button>`).join(''):'<div class="mu sm">Ninguém disponível para esta função.</div>'}</div>`:''}</div>`};
+  const n=usados.size;
+  return `<div class="hi"><small>${esc(m.nome)}</small><h1>Escala</h1><div class="xs">${evs.map(e=>esc(fmt(e.inicio))).join(' · ')}</div></div><h2>Funções</h2>${fns.map(fcard).join('')||'<div class="card mu">Cadastre funções neste ministério.</div>'}<button class="btn" style="margin-top:6px" data-act="lt-save"${n?'':' disabled'}>Salvar escala (${n} pessoa${n===1?'':'s'} em ${evs.length} culto${evs.length>1?'s':''})</button>`}
+function paletaCard(mm){
+  const adm=S.me.admin_geral,ok=S.palMin!==null&&(S.palMin===''?adm:mm.some(x=>x.id===S.palMin)),pm=ok?S.palMin:(adm?'':mm[0].id);S.palMin=pm;
+  const rows=futuros().map(e=>{const on=S.palSel.includes(e.id),p=pm?palTxt(e.id,pm):'';return `<button class="pick${on?' on':''}" data-act="pl-ev" data-id="${e.id}"><span class="ck">${on?'✓':''}</span><span class="pl"><b>${esc(fmt(e.inicio))}</b>${e.ceia?' <span class="tag pendente">Ceia</span>':''}</span><span class="mu sm">${p?esc(p):''}</span></button>`}).join('');
+  const n=S.palSel.length;
+  return `<h2>Paleta de cores</h2><div class="card"><label>Ministério<select id="pMin">${adm?`<option value=""${pm===''?' selected':''}>Todos os ministérios</option>`:''}${mm.map(m=>`<option value="${m.id}"${m.id===pm?' selected':''}>${esc(m.nome)}</option>`).join('')}</select></label><div class="row" style="margin-bottom:8px"><span class="mu sm">Escolha os cultos</span><span class="acts"><button class="ghost" data-act="pl-all">Todos</button><button class="ghost" data-act="pl-none">Limpar</button></span></div><div class="plist">${rows||'<div class="mu sm">Nenhum culto cadastrado.</div>'}</div><label style="margin-top:12px">Cor ou combinação<input id="pTx" maxlength="60" value="${esc(S.palTx)}" placeholder="Ex.: preto, branco, azul"></label><div class="qk">${['Preto','Branco','Azul','Jeans','Vermelho','Colorido'].map(c=>`<button data-act="pal-q" data-v="${c}">${c}</button>`).join('')}</div><button class="btn" data-act="pal-save"${n?'':' disabled'}>Salvar paleta${n?' ('+n+' culto'+(n>1?'s':'')+')':''}</button><p class="xs">Cada ministério tem a sua paleta. Deixe a cor em branco para apagar.</p></div>`}
 function pgEsc(){
   const list=myEsc(),mm=manMins();
   let h=`<h2>Minhas escalas</h2>${list.length?list.map(escCard).join(''):'<div class="card mu">Nada por enquanto.</div>'}`;
-  if(mm.length)h+=`<h2>Montar escala</h2><div class="card"><label>Culto<select id="fEv">${S.ev.filter(e=>new Date(e.inicio)>Date.now()-6048e5).map(e=>`<option value="${e.id}"${e.id===(S.ev.find(x=>new Date(x.inicio)>Date.now()-144e5)||{}).id&&!S.sel?' selected':''}>${esc(e.nome)} · ${fmt(e.inicio)}</option>`).join('')}</select></label><label>Ministério<select id="fMin">${mm.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join('')}</select></label><label>Função<select id="fFun"></select></label><label>Servo<select id="fSer"></select></label><button class="btn" data-act="add">Escalar</button></div><div id="lista"></div>`;
-  if(mm.length){const fut=S.ev.filter(e=>new Date(e.inicio)>Date.now()-144e5);h+=`<h2>Paleta de cores</h2><div class="card"><label>Culto<select id="pEv">${fut.map(e=>`<option value="${e.id}">${esc(e.nome)} · ${fmt(e.inicio)}</option>`).join('')}</select></label><label>Ministério<select id="pMin">${S.me.admin_geral?'<option value="">Todos os ministérios</option>':''}${mm.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join('')}</select></label><label>Cor ou combinação<input id="pTx" maxlength="60" placeholder="Ex.: preto, branco, azul"></label><div class="qk">${['Preto','Branco','Azul','Jeans','Vermelho','Colorido'].map(c=>`<button data-act="pal-q" data-v="${c}">${c}</button>`).join('')}</div><label class="chk"><input id="pDia" type="checkbox" checked>Aplicar aos cultos do mesmo dia</label><button class="btn" data-act="pal-save">Salvar paleta</button><p class="xs">Cada ministério tem a sua paleta. Deixe a cor em branco para apagar.</p></div>`}
+  if(mm.length)h+=loteCard(mm)+`<h2>Escalar uma pessoa</h2><div class="card"><label>Culto<select id="fEv">${S.ev.filter(e=>new Date(e.inicio)>Date.now()-6048e5).map(e=>`<option value="${e.id}"${e.id===(S.ev.find(x=>new Date(x.inicio)>Date.now()-144e5)||{}).id&&!S.sel?' selected':''}>${esc(e.nome)} · ${fmt(e.inicio)}</option>`).join('')}</select></label><label>Ministério<select id="fMin">${mm.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join('')}</select></label><label>Função<select id="fFun"></select></label><label>Servo<select id="fSer"></select></label><button class="btn" data-act="add">Escalar</button></div><div id="lista"></div>`;
+  if(mm.length)h+=paletaCard(mm);
   return h}
 function fillSel(){
   const fe=$('fEv');if(!fe)return;const fm=$('fMin');
@@ -319,7 +344,7 @@ function render(){
   const mm=manMins(),man=mm.length>0,tabs=[['home','Home'],['esc','Escalas']];if(isLouvor())tabs.push(['mus','Música']);if(man)tabs.push(['pes','Pessoas']);
   const ids=mm.map(m=>m.id),pend=S.vin.filter(v=>!v.aprovado&&v.servo_id!==S.me.id&&ids.includes(v.ministerio_id)).length;
   if(S.tab==='pes'&&!man)S.tab='home';if(S.tab==='mus'&&!isLouvor())S.tab='home';
-  const pg=S.page==='avisos'?pgAvisos():S.page==='aniv'?pgAniv():S.page==='perfil'?pgPerfil():S.page==='registro'?pgReg():S.page==='minist'?pgMinist():S.page==='admin'?pgAdmin():null;
+  const pg=S.page==='avisos'?pgAvisos():S.page==='aniv'?pgAniv():S.page==='perfil'?pgPerfil():S.page==='registro'?pgReg():S.page==='minist'?pgMinist():S.page==='admin'?pgAdmin():S.page==='lote'?pgLote():null;
   const body=pg!==null?`<button class="ghost back" data-act="back">← Voltar</button>${pg}`:S.tab==='esc'?pgEsc():S.tab==='mus'?pgMus():S.tab==='pes'?pgPes():pgHome();
   const role=S.me.admin_geral?'Administração':mine().some(v=>v.lider&&v.aprovado)?'Líder':'Servo';
   app.innerHTML=`<header>${LOGO()}<span class="sp"></span><span class="role">${role}</span><button class="av" data-act="menu" aria-label="Menu">${esc(ini(S.me.nome_completo))}</button>${S.menu?`<div class="menu"><b>${esc(S.me.nome_completo)}</b><button class="btn alt sm" data-act="perfil">Perfil</button>${S.me.admin_geral?'<button class="btn alt sm" data-act="page" data-v="admin">Administração</button>':''}<button class="btn alt sm" data-act="out">Sair</button></div>`:''}</header><main>${body}</main><nav>${tabs.map(t=>`<button data-act="tab" data-v="${t[0]}" class="${!S.page&&S.tab===t[0]?'on':''}">${IC[t[0]]}${t[1]}${t[0]==='pes'&&pend?`<i>${pend}</i>`:''}</button>`).join('')}</nav>`;
@@ -376,6 +401,14 @@ document.addEventListener('click',async ev=>{
     if(a==='addm-open'){S.addFor=d.s;return render()}
     if(a==='addm-x'){S.addFor=null;return render()}
     if(a==='cel-tog'){const {error}=await sb.from('celulas').update({ativa:d.p==='1'}).eq('id',d.id);if(error)throw error;S.celEd=null;await loadCels()}
+    if(a==='lt-ev'){const i=S.lote.evs.indexOf(d.id);if(i<0)S.lote.evs.push(d.id);else S.lote.evs.splice(i,1);return render()}
+    if(a==='lt-all'){S.lote.evs=futuros().map(e=>e.id);return render()}
+    if(a==='lt-none'){S.lote.evs=[];return render()}
+    if(a==='lt-go'){S.lote.sel={};S.lote.open=null;S.page='lote';return render()}
+    if(a==='lt-open'){S.lote.open=S.lote.open===d.f?null:d.f;return render()}
+    if(a==='lt-add'){(S.lote.sel[d.f]=S.lote.sel[d.f]||[]).push(d.s);S.lote.open=null;return render()}
+    if(a==='lt-rm'){S.lote.sel[d.f]=(S.lote.sel[d.f]||[]).filter(x=>x!==d.s);return render()}
+    if(a==='lt-save'){const rows=[];for(const f of Object.keys(S.lote.sel))for(const sid of S.lote.sel[f])for(const e of S.lote.evs)rows.push({evento_id:e,ministerio_id:S.lote.m,funcao_id:f,servo_id:sid});if(!rows.length)return toast('Escolha ao menos uma pessoa.');const np=new Set(rows.map(r=>r.servo_id)).size,nc=S.lote.evs.length;const {error}=await sb.from('escalas').insert(rows);if(error)throw error;S.lote={m:S.lote.m,evs:[],sel:{},open:null};S.page='';S.tab='esc';toast(`Escala criada: ${np} pessoa${np>1?'s':''} em ${nc} culto${nc>1?'s':''}.`)}
     if(a==='page'){S.page=d.v;S.menu=false;if(d.v==='aniv'){S.anMes=null;S.anList=S.an}return render()}
     if(a==='back'){S.page='';S.aForm=false;return render()}
     if(a==='perfil'){S.page='perfil';S.menu=false;return render()}
@@ -385,10 +418,14 @@ document.addEventListener('click',async ev=>{
     if(a==='av-cancel'){S.aForm=false;return render()}
     if(a==='av-save'){const g=id=>$(id).value.trim(),r={titulo:g('aT'),texto:g('aX')||null,ministerio_id:g('aD')||null,destaque:$('aH').checked,expira_em:g('aE')||null};if(!r.titulo)return toast('Digite o título do aviso.');const {error}=await sb.from('avisos').insert(r);if(error)throw error;S.aForm=false;toast('Aviso publicado.')}
     if(a==='av-del'){if(!confirm('Apagar este aviso?'))return;const {error}=await sb.from('avisos').delete().eq('id',d.id);if(error)throw error}
-    if(a==='pal-q'){$('pTx').value=d.v;return}
-    if(a==='pal-save'){const e=S.ev.find(x=>x.id===$('pEv').value);if(!e)return toast('Escolha o culto.');const dia=x=>new Date(x).toLocaleDateString('en-CA',{timeZone:'America/Fortaleza'});const ids=$('pDia').checked?S.ev.filter(x=>dia(x.inicio)===dia(e.inicio)).map(x=>x.id):[e.id];const sel=$('pMin').value,mins=sel?[sel]:Object.values(S.min).filter(m=>m.ativo_no_app).map(m=>m.id),txt=$('pTx').value.trim();
+    if(a==='pal-q'){S.palTx=d.v;$('pTx').value=d.v;return}
+    if(a==='pl-ev'){const i=S.palSel.indexOf(d.id);if(i<0)S.palSel.push(d.id);else S.palSel.splice(i,1);return render()}
+    if(a==='pl-all'){S.palSel=futuros().map(e=>e.id);return render()}
+    if(a==='pl-none'){S.palSel=[];return render()}
+    if(a==='pal-save'){const ids=S.palSel.slice();if(!ids.length)return toast('Escolha ao menos um culto.');const sel=$('pMin').value,mins=sel?[sel]:Object.values(S.min).filter(m=>m.ativo_no_app).map(m=>m.id),txt=$('pTx').value.trim();
       if(!txt){const {error}=await sb.from('evento_paletas').delete().in('evento_id',ids).in('ministerio_id',mins);if(error)throw error;toast('Paleta de cores removida.')}
-      else{const rows=ids.flatMap(i=>mins.map(m=>({evento_id:i,ministerio_id:m,paleta:txt})));const {error}=await sb.from('evento_paletas').upsert(rows,{onConflict:'evento_id,ministerio_id'});if(error)throw error;toast('Paleta de cores salva.')}}
+      else{const rows=ids.flatMap(i=>mins.map(m=>({evento_id:i,ministerio_id:m,paleta:txt})));const {error}=await sb.from('evento_paletas').upsert(rows,{onConflict:'evento_id,ministerio_id'});if(error)throw error;toast(`Paleta de cores salva em ${ids.length} culto${ids.length>1?'s':''}.`)}
+      S.palSel=[];S.palTx=''}
     if(a==='mus-new'){S.mForm={};return render()}
     if(a==='mus-cancel'){S.mForm=null;return render()}
     if(a==='mus-edit'){S.mForm=S.mus.find(m=>m.id===d.id);return render()}
@@ -409,10 +446,10 @@ document.addEventListener('click',async ev=>{
     if(a==='set-up'||a==='set-down'){const {error}=await sb.rpc('mover_setlist',{p_evento:S.mEv,p_ordem:+d.o,p_dir:a==='set-up'?-1:1});if(error)throw error}
     if(a==='set-del'){const {error}=await sb.from('setlist_itens').delete().eq('evento_id',S.mEv).eq('ordem',+d.o);if(error)throw error}
     await refresh();
-  }catch(e){toast(/whatsapp inválido/.test(e.message)?'WhatsApp inválido. Use o DDD e o número (10 a 13 dígitos).':/digite o nome completo/.test(e.message)?'Digite o nome completo.':/servos_nome_unico/.test(e.message)?'Já existe um servo com esse nome.':/ao menos um administrador/.test(e.message)?'Precisa haver ao menos um administrador.':/celulas_nome_key/.test(e.message)?'Já existe uma célula com esse nome.':/servo pausado/.test(e.message)?'Esse servo está pausado e não pode ser escalado.':/servos_aniv_valido/.test(e.message)?'Data de aniversário inválida.':/musicas_unica/.test(e.message)?'Essa música, com essa versão, já está cadastrada.':/foreign key/i.test(e.message)?'Essa música está em algum repertório. Remova de lá primeiro.':/duplicate|unique/i.test(e.message)?'Esse item já existe ou o servo já está escalado neste culto.':e.message)}
+  }catch(e){toast(/whatsapp inválido/.test(e.message)?'WhatsApp inválido. Use o DDD e o número (10 a 13 dígitos).':/digite o nome completo/.test(e.message)?'Digite o nome completo.':/servos_nome_unico/.test(e.message)?'Já existe um servo com esse nome.':/ao menos um administrador/.test(e.message)?'Precisa haver ao menos um administrador.':/celulas_nome_key/.test(e.message)?'Já existe uma célula com esse nome.':/servo pausado/.test(e.message)?'Esse servo está pausado e não pode ser escalado.':/servos_aniv_valido/.test(e.message)?'Data de aniversário inválida.':/musicas_unica/.test(e.message)?'Essa música, com essa versão, já está cadastrada.':/foreign key/i.test(e.message)?'Essa música está em algum repertório. Remova de lá primeiro.':/duplicate|unique/i.test(e.message)?'Alguém já está escalado em um desses cultos (cada pessoa só pode ter uma função por culto).':e.message)}
 });
-document.addEventListener('input',e=>{if(e.target.id==='mQ'){S.q=e.target.value;const x=$('mlib');if(x)x.innerHTML=libHtml()}});
-document.addEventListener('change',e=>{if(e.target.id==='anM'){S.anMes=+e.target.value;loadAn()}if(e.target.id==='mEv'){S.mEv=e.target.value;render()}});
+document.addEventListener('input',e=>{if(e.target.id==='pTx')S.palTx=e.target.value;if(e.target.id==='mQ'){S.q=e.target.value;const x=$('mlib');if(x)x.innerHTML=libHtml()}});
+document.addEventListener('change',e=>{if(e.target.id==='pMin'){S.palMin=e.target.value;render()}if(e.target.id==='lM'){S.lote.m=e.target.value;S.lote.evs=[];render()}if(e.target.id==='anM'){S.anMes=+e.target.value;loadAn()}if(e.target.id==='mEv'){S.mEv=e.target.value;render()}});
 sb.auth.onAuthStateChange((ev,s)=>{
   if(ev==='SIGNED_OUT'){S.uid=null;setTimeout(authView,0)}
   else if(s&&s.user&&S.uid!==s.user.id){S.uid=s.user.id;setTimeout(load,0)}
