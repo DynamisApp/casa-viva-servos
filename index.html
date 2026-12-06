@@ -110,6 +110,14 @@ html{background:var(--bg)}body{min-height:100dvh}
 .pick.on{box-shadow:inset 0 0 0 2px var(--ac)}.pick .pl{flex:1}
 .pick .ck{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--mu);display:grid;place-items:center;font-size:13px;color:#fff;flex:none}.pick.on .ck{background:var(--ac);border-color:var(--ac)}
 .btn[disabled]{opacity:.45;cursor:default}
+.seg2{display:inline-flex;background:var(--field);border-radius:999px;padding:3px}.seg2 button{border:0;background:none;color:var(--mu);padding:6px 12px;border-radius:999px;font:700 12px inherit;font-family:inherit;cursor:pointer}.seg2 button.on{background:var(--card);color:var(--ac)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cal .wd{font-size:11px;color:var(--mu);text-align:center;font-weight:700}
+.cd{aspect-ratio:1;border:0;border-radius:14px;background:var(--card);color:var(--tx);font:700 13px inherit;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;box-shadow:0 1px 6px rgba(20,45,62,.06)}
+.cd.has{background:rgba(23,107,141,.14)}.cd.on{box-shadow:inset 0 0 0 2px var(--ac)}.cd.hoje{color:var(--or)}.cd.vazio{background:none;box-shadow:none;cursor:default}
+.dots{display:flex;gap:3px}.dot{width:6px;height:6px;border-radius:50%;background:var(--or);display:block}.dot.confirmado,.dot.presente{background:var(--ok)}.dot.faltou{background:#e5484d}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.panel2{width:100%;max-width:440px;background:var(--card);border-radius:24px 24px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:80vh;overflow:auto}
+.panel2 h3{font-size:16px;margin:2px 2px 4px}.sh-i{display:block;width:100%;text-align:left;background:var(--field);border:0;border-radius:14px;padding:14px 16px;margin-top:8px;font:600 15px inherit;font-family:inherit;color:var(--tx);cursor:pointer}.sh-i.dng{color:#e5484d}
 </style>
 </head>
 <body>
@@ -125,7 +133,7 @@ const fmt=d=>new Date(d).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',m
 const ini=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
 const LOGO=c=>`<picture><source media="(prefers-color-scheme: dark)" srcset="logo-branco.png"><img class="logo" src="logo-cor.png" alt="Casa Viva Fortaleza"${c||''}></picture>`;
 const IC={home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',esc:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>',mus:'<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',pes:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.4 0 4 1.7 4 4"/></svg>'};
-let S={tab:'home',mode:'in',me:null,uid:null,vin:[],esc:[],min:{},fun:{},ev:[],menu:false,mus:[],set:[],q:'',mEv:null,mForm:null,sf:[],hist:[],sem:[],fEdit:null,hl:null,hlS:null,pal:[],rep:[],cels:[],celOpen:false,celEd:null,addFor:null,lote:{m:null,evs:[],sel:{},open:null},palTx:'',pmin:null,eq:[],lid:[],todos:[],page:'',av:[],an:[],anList:[],anMes:null,aForm:false};
+let S={tab:'home',mode:'in',me:null,uid:null,vin:[],esc:[],min:{},fun:{},ev:[],menu:false,mus:[],set:[],q:'',mEv:null,mForm:null,sf:[],hist:[],sem:[],fEdit:null,hl:null,hlS:null,pal:[],rep:[],cels:[],celOpen:false,celEd:null,addFor:null,lote:{m:null,evs:[],sel:{},open:null},sheet:null,palTx:'',agView:'cards',calMes:null,calDia:null,pmin:null,eq:[],lid:[],todos:[],page:'',av:[],an:[],anList:[],anMes:null,aForm:false};
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3800)}
 
 async function authView(){
@@ -186,9 +194,25 @@ const appUrl=()=>location.origin+location.pathname;
 const avAtivos=()=>S.av.filter(a=>!a.expira_em||a.expira_em>=hoje()).sort((a,b)=>(b.destaque-a.destaque)||(new Date(b.criado_em)-new Date(a.criado_em)));
 const dias=sel=>Array.from({length:31},(_,i)=>`<option value="${i+1}"${sel===i+1?' selected':''}>${i+1}</option>`).join('');
 const meses=sel=>MES.map((n,i)=>`<option value="${i+1}"${sel===i+1?' selected':''}>${n}</option>`).join('');
-function escCard(e){return `<div class="card"><div class="row"><b>${esc(e.ev.nome)}${e.ev.ceia?' · Ceia':''}</b><span class="tag ${e.status}">${ST[e.status]}</span></div><p class="mu">${fmt(e.ev.inicio)} · ${rel(e.ev.inicio)}</p><p>${esc(S.min[e.ministerio_id]?.nome)} · <b>${esc(S.fun[e.funcao_id]?.nome)}</b></p>${pal(e.ev,e.ministerio_id)}${btns(e)}</div>`}
+const gcal=e=>{const i=new Date(e.ev.inicio),f=new Date(+i+72e5),z=x=>x.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',pt=palTxt(e.ev.id,e.ministerio_id);return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent((e.ev.nome||'Culto')+' – '+((S.min[e.ministerio_id]||{}).nome||''))+'&dates='+z(i)+'/'+z(f)+'&details='+encodeURIComponent('Função: '+((S.fun[e.funcao_id]||{}).nome||'')+(pt?'\nPaleta de cores: '+pt:'')+'\nConfirme no app: '+appUrl())+'&ctz=America/Fortaleza'};
+const gcalLink=(e,st)=>`<a class="yt" style="margin-top:8px;${st||''}" href="${esc(gcal(e))}" target="_blank" rel="noopener">Google Agenda</a>`;
+function minhasTodas(){return S.esc.filter(e=>e.servo_id===S.me.id).map(e=>({...e,ev:S.ev.find(x=>x.id===e.evento_id)})).filter(e=>e.ev).sort((a,b)=>new Date(a.ev.inicio)-new Date(b.ev.inicio))}
+const icsEsc=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+function icsTxt(list){const z=x=>x.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Casa Viva Fortaleza//Escalas//PT','CALSCALE:GREGORIAN'];
+  for(const e of list){const i=new Date(e.ev.inicio),f=new Date(+i+72e5),pt=palTxt(e.ev.id,e.ministerio_id);L.push('BEGIN:VEVENT','UID:'+e.id+'@casaviva-escalas','DTSTAMP:'+z(new Date()),'DTSTART:'+z(i),'DTEND:'+z(f),'SUMMARY:'+icsEsc((e.ev.nome||'Culto')+' – '+((S.min[e.ministerio_id]||{}).nome||'')),'DESCRIPTION:'+icsEsc('Função: '+((S.fun[e.funcao_id]||{}).nome||'')+(pt?'\nPaleta de cores: '+pt:'')),'END:VEVENT')}
+  L.push('END:VCALENDAR');return L.join('\r\n')}
+function calHtml(){
+  const hj=diaL(Date.now()),mes=S.calMes||hj.slice(0,7),[Y,M]=mes.split('-').map(Number);
+  const nd=new Date(Date.UTC(Y,M,0)).getUTCDate(),off=new Date(Date.UTC(Y,M-1,1)).getUTCDay(),por={};
+  minhasTodas().forEach(e=>{const k=diaL(e.ev.inicio);(por[k]=por[k]||[]).push(e)});
+  const sel=S.calDia&&S.calDia.startsWith(mes)?S.calDia:null;let cells='';
+  for(let i=0;i<off;i++)cells+='<div class="cd vazio"></div>';
+  for(let d=1;d<=nd;d++){const k=`${mes}-${String(d).padStart(2,'0')}`,es=por[k]||[];cells+=`<button class="cd${es.length?' has':''}${sel===k?' on':''}${k===hj?' hoje':''}" data-act="cal-dia" data-d="${k}">${d}${es.length?`<span class="dots">${es.slice(0,3).map(e=>`<i class="dot ${e.status}"></i>`).join('')}</span>`:''}</button>`}
+  const lista=sel?((por[sel]||[]).length?por[sel].map(escCard).join(''):'<div class="card mu">Sem escala neste dia.</div>'):'';
+  return `<div class="row" style="margin:6px 0 10px"><button class="mini" data-act="cal-prev" aria-label="Mês anterior">‹</button><b id="calTitulo">${MES[M-1][0].toUpperCase()+MES[M-1].slice(1)} ${Y}</b><button class="mini" data-act="cal-next" aria-label="Próximo mês">›</button></div><div class="cal">${['D','S','T','Q','Q','S','S'].map(x=>`<div class="wd">${x}</div>`).join('')}${cells}</div><div style="margin-top:12px">${lista}</div><button class="btn alt" style="margin-top:6px" data-act="ag-ics">Baixar calendário (.ics)</button><p class="xs">Importe o arquivo no Google Agenda ou em outra agenda. Cada escala também tem o botão Google Agenda (duração padrão de 2 horas).</p>`}
+function escCard(e){return `<div class="card"><div class="row"><b>${esc(e.ev.nome)}${e.ev.ceia?' · Ceia':''}</b><span class="tag ${e.status}">${ST[e.status]}</span></div><p class="mu">${fmt(e.ev.inicio)} · ${rel(e.ev.inicio)}</p><p>${esc(S.min[e.ministerio_id]?.nome)} · <b>${esc(S.fun[e.funcao_id]?.nome)}</b></p>${pal(e.ev,e.ministerio_id)} ${gcalLink(e)}${btns(e)}</div>`}
 const ecard=e=>`<div class="ecard"><div class="row"><b>${esc(fmt(e.ev.inicio))}</b><span class="tag ${e.status}">${ST[e.status]}</span></div><p>${esc(e.ev.nome)}${e.ev.ceia?' · Ceia':''}</p><p class="mu sm">${rel(e.ev.inicio)}</p><p>${esc(S.min[e.ministerio_id]?.nome)} · <b>${esc(S.fun[e.funcao_id]?.nome)}</b></p>${pal(e.ev,e.ministerio_id)}</div>`
-function hero(e){return `<div class="hero"><div class="row"><small>Sua próxima escala</small><span class="tag">${ST[e.status]}</span></div><div class="big">${esc(e.ev.nome)}${e.ev.ceia?' · Ceia':''}</div><small>${fmt(e.ev.inicio)} · ${rel(e.ev.inicio)}</small><div class="fn">${esc(S.min[e.ministerio_id]?.nome)} · ${esc(S.fun[e.funcao_id]?.nome)}</div>${pal(e.ev,e.ministerio_id)}${btns(e)}</div>`}
+function hero(e){return `<div class="hero"><div class="row"><small>Sua próxima escala</small><span class="tag">${ST[e.status]}</span></div><div class="big">${esc(e.ev.nome)}${e.ev.ceia?' · Ceia':''}</div><small>${fmt(e.ev.inicio)} · ${rel(e.ev.inicio)}</small><div class="fn">${esc(S.min[e.ministerio_id]?.nome)} · ${esc(S.fun[e.funcao_id]?.nome)}</div>${pal(e.ev,e.ministerio_id)} ${gcalLink(e,'background:rgba(255,255,255,.2);color:#fff')}${btns(e)}</div>`}
 const avCard=(a,del)=>`<div class="card"><div class="row"><b>${a.destaque?'★ ':''}${esc(a.titulo)}</b><span class="tag">${a.ministerio_id?esc(S.min[a.ministerio_id]?.nome):'Igreja'}</span></div>${a.texto?`<p class="mu">${esc(a.texto)}</p>`:''}${del&&(S.me.admin_geral||manMins().some(m=>m.id===a.ministerio_id))?`<button class="ghost" data-act="av-del" data-id="${a.id}">Apagar aviso</button>`:''}</div>`
 const anRow=n=>`<div class="card row"><div class="pe"><div class="bd${n.dia===+hoje().slice(8)&&(S.anMes||mesAtual())===mesAtual()?' hoje':''}">${n.dia}</div><span><b class="t">${esc(n.nome)}</b><span class="mu sm">${esc(n.ministerios)}</span></span></div></div>`
 function celCard(){return `<div class="card"><b>Em qual célula você está?</b><p class="mu sm">Ajuda a igreja a cuidar de você.</p><select id="pcel">${celOpts()}</select><div class="row2"><button class="btn" data-act="cel-save">Salvar célula</button></div></div>`}
@@ -232,6 +256,7 @@ function pgAvisos(){
 function pgAniv(){
   const m=S.anMes||mesAtual();
   return `<h2>Aniversariantes</h2><div class="card"><label style="margin:0">Mês<select id="anM">${meses(m)}</select></label></div>${S.anList.length?S.anList.map(anRow).join(''):'<div class="card mu">Ninguém faz aniversário neste mês entre quem serve com você.</div>'}`}
+const FN='<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>';
 const PEN='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>';
 function pgPerfil(){
   const m=S.me;return `<h2>Perfil</h2><div class="card"><label>Nome completo<input id="pfN" value="${esc(m.nome_completo)}" autocomplete="name"></label><label>WhatsApp<input id="pfW" type="tel" value="${esc(m.whatsapp||'')}" placeholder="(85) 99999-9999"></label><label>Aniversário (só dia e mês)<div class="row2"><select id="pfD"><option value="">Dia</option>${dias(m.aniv_dia)}</select><select id="pfM"><option value="">Mês</option>${meses(m.aniv_mes)}</select></div></label><label>Célula<select id="pfC">${celOpts()}</select></label><button class="btn" data-act="perfil-save">Salvar perfil</button><p class="xs">Aniversário e célula aparecem só para quem serve com você e para a liderança.</p></div>`}
@@ -260,7 +285,7 @@ function pgLote(){
   return `<div class="hi"><small>${esc(m.nome)}</small><h1>Escala</h1><div class="xs">${evs.map(e=>esc(fmt(e.inicio))).join(' · ')}</div></div><h2>Itens da escala</h2>${palItem}${fns.map(fcard).join('')||'<div class="card mu">Cadastre funções neste ministério.</div>'}<button class="btn" style="margin-top:6px" data-act="lt-save"${n||ptxt?'':' disabled'}>${lab}</button>`}
 function pgEsc(){
   const list=myEsc(),mm=manMins();
-  let h=`<h2>Minhas escalas</h2>${list.length?list.map(escCard).join(''):'<div class="card mu">Nada por enquanto.</div>'}`;
+  let h=`<div class="sec"><h2>Minhas escalas</h2><span class="seg2"><button data-act="ag-view" data-v="cards" class="${S.agView==='cards'?'on':''}">Cartões</button><button data-act="ag-view" data-v="cal" class="${S.agView==='cal'?'on':''}">Calendário</button></span></div>${S.agView==='cal'?calHtml():(list.length?list.map(escCard).join(''):'<div class="card mu">Nada por enquanto.</div>')}`;
   if(mm.length)h+=loteCard(mm)+`<h2>Escalar uma pessoa</h2><div class="card"><label>Culto<select id="fEv">${S.ev.filter(e=>new Date(e.inicio)>Date.now()-6048e5).map(e=>`<option value="${e.id}"${e.id===(S.ev.find(x=>new Date(x.inicio)>Date.now()-144e5)||{}).id&&!S.sel?' selected':''}>${esc(e.nome)} · ${fmt(e.inicio)}</option>`).join('')}</select></label><label>Ministério<select id="fMin">${mm.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join('')}</select></label><label>Função<select id="fFun"></select></label><label>Servo<select id="fSer"></select></label><button class="btn" data-act="add">Escalar</button></div><div id="lista"></div>`;
   return h}
 function fillSel(){
@@ -330,13 +355,18 @@ function pgPes(){
     const cn=v.servos?.celula_id?(S.cels.find(c=>c.id===v.servos.celula_id)||{}).nome:'',meta=[cn?'Célula '+cn:(v.servos?.sem_celula?'Sem célula':''),fn.length?'Funções: '+fn.join(', '):'',nf?`${nf} falta${nf>1?'s':''}`:'',nt?`${nt} troca${nt>1?'s':''}`:''].filter(Boolean).join(' · ');
     const ed=S.fEdit&&S.fEdit.s===v.servo_id&&S.fEdit.m===v.ministerio_id;
     const fed=ed?`<div style="margin-top:10px">${Object.values(S.fun).filter(f=>f.ministerio_id===v.ministerio_id).map(f=>`<label class="chk"><input type="checkbox" class="fchk" value="${f.id}"${S.sf.some(x=>x.servo_id===v.servo_id&&x.funcao_id===f.id)?' checked':''}>${esc(f.nome)}</label>`).join('')||'<span class="mu sm">Cadastre funções no ministério primeiro.</span>'}<div class="row2"><button class="btn sm" data-act="fn-save" ${da}>Salvar funções</button><button class="ghost" data-act="fn-cancel">Cancelar</button></div></div>`:'';
-    const acts=p?`<button class="btn sm" data-act="apr" ${da}>Aprovar</button><button class="ghost" data-act="rec" ${da}>Recusar</button>`:`${adm?`<button class="btn alt sm" data-act="lead" ${da} data-p="${v.lider?0:1}">${v.lider?'Remover Liderança':'Tornar Líder'}</button>`:''}${canFn?`<button class="btn alt sm" data-act="fn-open" ${da}>Funções</button>`:''}${canDel?`<button class="btn alt sm" data-act="pause" ${da} data-p="${v.pausado?0:1}">${v.pausado?'Retomar':'Pausar'}</button><button class="ghost" data-act="rm" ${da}>Excluir</button>${adm?`<button class="ghost" data-act="rmall" ${da}>Excluir da igreja</button>`:''}`:''}`;
-    return `<div class="card${v.pausado?' pz':''}"><div class="row"><div class="pe"><div class="a">${esc(ini(n))}</div><span><b class="t">${esc(n)}${v.lider?' · Líder':''}${isAdm?' · Admin':''}</b><span class="mu sm">${esc(mn)}${v.servos?.whatsapp?' · '+esc(v.servos.whatsapp):''}</span></span></div><span class="acts">${v.pausado?'<span class="tag pendente">Pausado</span>':''}${first?plus(v.servo_id):''}</span></div>${meta?`<div class="xs">${esc(meta)}</div>`:''}${acts?`<div class="row2" style="align-items:center;flex-wrap:wrap">${acts}</div>`:''}${first?addForm(v.servo_id):''}${fed}</div>`};
+    const acts=p?`<button class="btn sm" data-act="apr" ${da}>Aprovar</button><button class="ghost" data-act="rec" ${da}>Recusar</button>`:'',hasSheet=!p&&(adm||canDel);
+    const icones=p?'':`${canFn?`<button class="mini" data-act="fn-open" ${da} aria-label="Funções">${FN}</button>`:''}${first?plus(v.servo_id):''}${hasSheet?`<button class="mini" data-act="sheet-open" ${da} aria-label="Editar">${PEN}</button>`:''}`;
+    return `<div class="card${v.pausado?' pz':''}"><div class="row"><div class="pe"><div class="a">${esc(ini(n))}</div><span><b class="t">${esc(n)}${v.lider?' · Líder':''}${isAdm?' · Admin':''}</b><span class="mu sm">${esc(mn)}${v.servos?.whatsapp?' · '+esc(v.servos.whatsapp):''}</span></span></div><span class="acts">${v.pausado?'<span class="tag pendente">Pausado</span>':''}${icones}</span></div>${meta?`<div class="xs">${esc(meta)}</div>`:''}${acts?`<div class="row2" style="align-items:center;flex-wrap:wrap">${acts}</div>`:''}${first?addForm(v.servo_id):''}${fed}</div>`};
   const semHtml=S.sem.length?`<h2>Ainda sem ministério (${S.sem.length})</h2>${S.sem.map(x=>`<div class="card"><div class="row"><div class="pe"><div class="a">${esc(ini(x.nome))}</div><span><b class="t">${esc(x.nome)}</b><span class="mu sm">${x.whatsapp?esc(x.whatsapp):'sem WhatsApp'}</span></span></div></div><div class="row2" style="align-items:center"><select id="vm-${x.id}" style="margin:0">${mm.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join('')}</select><button class="btn sm" data-act="link" data-s="${x.id}">Vincular</button></div></div>`).join('')}`:'';
   const soAdm=adm?S.todos.filter(x=>x.admin_geral&&!S.vin.some(v=>v.servo_id===x.id)):[];
   const admCard=x=>`<div class="card"><div class="row"><div class="pe"><div class="a">${esc(ini(x.nome_completo))}</div><span><b class="t">${esc(x.nome_completo)} · Admin</b><span class="mu sm">Sem ministério</span></span></div><span class="acts">${plus(x.id)}</span></div>${addForm(x.id)}</div>`;
   const lista=ok.map(v=>card(v,0)).join('')+soAdm.map(admCard).join('');
   return `<button class="btn alt sm" style="margin-top:8px" data-act="page" data-v="registro">Faltas e trocas</button>${semHtml}${pend.length?`<h2>Pedidos de cadastro (${pend.length})</h2>${pend.map(v=>card(v,1)).join('')}`:''}<div style="margin-top:14px">${lista||'<div class="card mu">Ainda não há servos.</div>'}</div>`}
+function sheetHtml(){
+  const sh=S.sheet;if(!sh)return '';const v=S.vin.find(x=>x.servo_id===sh.s&&x.ministerio_id===sh.m);if(!v)return '';
+  const adm=S.me.admin_geral,self=v.servo_id===S.me.id,n=v.servos?.nome_completo,da=`data-s="${v.servo_id}" data-m="${v.ministerio_id}" data-n="${esc(n)}"`,canDel=!self&&(adm||!v.lider);
+  return `<div class="sheet" data-act="sheet-x"><div class="panel2" data-act="noop"><h3>${esc(n)}</h3><div class="mu sm">${esc((S.min[v.ministerio_id]||{}).nome)}</div>${adm?`<button class="sh-i" data-act="lead" ${da} data-p="${v.lider?0:1}">${v.lider?'Remover Liderança':'Tornar Líder'}</button>`:''}${canDel?`<button class="sh-i" data-act="pause" ${da} data-p="${v.pausado?0:1}">${v.pausado?'Retomar participação':'Pausar participação'}</button><button class="sh-i dng" data-act="rm" ${da}>Excluir do ministério</button>${adm?`<button class="sh-i dng" data-act="rmall" ${da}>Excluir da igreja</button>`:''}`:''}<button class="sh-i" data-act="sheet-x">Fechar</button></div></div>`}
 function render(){
   const mm=manMins(),man=mm.length>0,tabs=[['home','Home'],['esc','Escalas']];if(isLouvor())tabs.push(['mus','Música']);if(man)tabs.push(['pes','Pessoas']);
   const ids=mm.map(m=>m.id),pend=S.vin.filter(v=>!v.aprovado&&v.servo_id!==S.me.id&&ids.includes(v.ministerio_id)).length;
@@ -344,13 +374,17 @@ function render(){
   const pg=S.page==='avisos'?pgAvisos():S.page==='aniv'?pgAniv():S.page==='perfil'?pgPerfil():S.page==='registro'?pgReg():S.page==='minist'?pgMinist():S.page==='admin'?pgAdmin():S.page==='lote'?pgLote():null;
   const body=pg!==null?`<button class="ghost back" data-act="back">← Voltar</button>${pg}`:S.tab==='esc'?pgEsc():S.tab==='mus'?pgMus():S.tab==='pes'?pgPes():pgHome();
   const role=S.me.admin_geral?'Administração':mine().some(v=>v.lider&&v.aprovado)?'Líder':'Servo';
-  app.innerHTML=`<header>${LOGO()}<span class="sp"></span><span class="role">${role}</span><button class="av" data-act="menu" aria-label="Menu">${esc(ini(S.me.nome_completo))}</button>${S.menu?`<div class="menu"><b>${esc(S.me.nome_completo)}</b><button class="btn alt sm" data-act="perfil">Perfil</button>${S.me.admin_geral?'<button class="btn alt sm" data-act="page" data-v="admin">Administração</button>':''}<button class="btn alt sm" data-act="out">Sair</button></div>`:''}</header><main>${body}</main><nav>${tabs.map(t=>`<button data-act="tab" data-v="${t[0]}" class="${!S.page&&S.tab===t[0]?'on':''}">${IC[t[0]]}${t[1]}${t[0]==='pes'&&pend?`<i>${pend}</i>`:''}</button>`).join('')}</nav>`;
+  app.innerHTML=`<header>${LOGO()}<span class="sp"></span><span class="role">${role}</span><button class="av" data-act="menu" aria-label="Menu">${esc(ini(S.me.nome_completo))}</button>${S.menu?`<div class="menu"><b>${esc(S.me.nome_completo)}</b><button class="btn alt sm" data-act="perfil">Perfil</button>${S.me.admin_geral?'<button class="btn alt sm" data-act="page" data-v="admin">Administração</button>':''}<button class="btn alt sm" data-act="out">Sair</button></div>`:''}</header><main>${body}</main><nav>${tabs.map(t=>`<button data-act="tab" data-v="${t[0]}" class="${!S.page&&S.tab===t[0]?'on':''}">${IC[t[0]]}${t[1]}${t[0]==='pes'&&pend?`<i>${pend}</i>`:''}</button>`).join('')}</nav>${S.sheet?sheetHtml():''}`;
   if(!S.page&&S.tab==='esc')fillSel()}
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-act]');
   if(!b){if(S.menu&&S.me){S.menu=false;render()}return}
   const a=b.dataset.act,d=b.dataset;
   try{
+    if(a==='noop')return;
+    if(a==='sheet-open'){S.sheet={s:d.s,m:d.m};return render()}
+    if(a==='sheet-x'){S.sheet=null;return render()}
+    if(['lead','pause','rm','rmall'].includes(a)&&S.sheet){S.sheet=null;render()}
     if(a==='menu'){S.menu=!S.menu;return render()}
     if(a==='mode'){S.mode=d.v;return authView()}
     if(a==='signin'){const {error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});if(error)toast(/invalid/i.test(error.message)?'E-mail ou senha incorretos.':error.message);return}
@@ -409,6 +443,10 @@ document.addEventListener('click',async ev=>{
       if(rows.length){const {error}=await sb.from('escalas').insert(rows);if(error)throw error}
       if(txt){const pr=S.lote.evs.map(i=>({evento_id:i,ministerio_id:S.lote.m,paleta:txt}));const {error}=await sb.from('evento_paletas').upsert(pr,{onConflict:'evento_id,ministerio_id'});if(error)throw error}
       S.lote={m:S.lote.m,evs:[],sel:{},open:null};S.palTx='';S.page='';S.tab='esc';toast((np?`Escala criada: ${np} pessoa${np>1?'s':''} em ${nc} culto${nc>1?'s':''}`:'Paleta de cores salva')+(np&&txt?' com paleta de cores.':'.'))}
+    if(a==='ag-view'){S.agView=d.v;return render()}
+    if(a==='cal-dia'){S.calDia=d.d;return render()}
+    if(a==='cal-prev'||a==='cal-next'){const [Y,M]=(S.calMes||diaL(Date.now()).slice(0,7)).split('-').map(Number),x=new Date(Date.UTC(Y,M-1+(a==='cal-next'?1:-1),1));S.calMes=x.getUTCFullYear()+'-'+String(x.getUTCMonth()+1).padStart(2,'0');S.calDia=null;return render()}
+    if(a==='ag-ics'){const list=minhasTodas().filter(e=>new Date(e.ev.inicio)>Date.now()-144e5);if(!list.length)return toast('Você não tem escalas futuras.');const url=URL.createObjectURL(new Blob([icsTxt(list)],{type:'text/calendar'})),l=document.createElement('a');l.href=url;l.download='escalas-casa-viva.ics';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);return toast('Calendário baixado. Abra o arquivo para importar na sua agenda.')}
     if(a==='page'){S.page=d.v;S.menu=false;if(d.v==='aniv'){S.anMes=null;S.anList=S.an}return render()}
     if(a==='back'){S.page='';S.aForm=false;return render()}
     if(a==='perfil'){S.page='perfil';S.menu=false;return render()}
