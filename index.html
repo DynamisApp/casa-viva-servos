@@ -536,12 +536,21 @@ document.addEventListener('click',async ev=>{
     if(a==='to-pes'){S.tab='pes';S.page='';return refresh()}
     if(a==='lead'){const p=d.p==='1';const {error}=await sb.from('servo_ministerios').update({lider:p}).eq('servo_id',d.s).eq('ministerio_id',d.m);if(error)throw error;toast(p?'Agora é líder do ministério.':'Liderança removida.')}
     if(a==='addm'){const mid=$('am-'+d.s).value;const {error}=await sb.from('servo_ministerios').insert({servo_id:d.s,ministerio_id:mid,aprovado:true});if(error)throw error;S.addFor=null;toast('Vinculado ao ministério.')}
-    if(a==='hl-send'){if(!S.mEv)return toast('Escolha um culto.');S.hlS={msg:'Conferindo no Holyrics…'};render();
+    
+if(a==='hl-send'){if(!S.mEv)return toast('Escolha um culto.');S.hlS={msg:'Conferindo programação e repertório no Holyrics…'};render();
       const call=async c=>{const {data,error}=await sb.functions.invoke('holyrics-biblioteca',{body:{acao:'enviar',evento_id:S.mEv,confirmar:c}});let r=data;if(error){try{r=await error.context.json()}catch(e2){r={erro:error.message}}}return r};
       const r=await call(false);
       if(!r||r.erro){S.hlS={msg:(r&&r.erro)||'Não consegui falar com o Holyrics.',err:1};return render()}
-      if(!r.enviar.length){S.hlS={msg:r.jaEstavam.length?'Nada a enviar: todas as músicas já estão no Holyrics.':'Nada a enviar: nenhuma música do repertório tem ligação com o Holyrics.'+(r.semHolyrics.length?' ('+r.semHolyrics.join(', ')+')':''),err:!r.jaEstavam.length};return render()}
-      const txt='Culto no Holyrics: '+(r.evento.nome||r.evento.datetime)+'\n\nSerão enviadas ('+r.enviar.length+'): '+r.enviar.join(', ')+'.'+(r.jaEstavam.length?'\nJá estavam lá: '+r.jaEstavam.join(', ')+'.':'')+(r.semHolyrics.length?'\nSem ligação com o Holyrics (não vão): '+r.semHolyrics.join(', ')+'.':'')+'\n\nEnviar agora?';
+      const nMidias=Number(r.mediaEnviar||0),nLouvores=Array.isArray(r.enviar)?r.enviar.length:0;
+      if(!nMidias&&!nLouvores){S.hlS={msg:'Nada novo para enviar. Os itens já estão no Holyrics.'+(r.semHolyrics&&r.semHolyrics.length?' Louvores sem vínculo: '+r.semHolyrics.join(', ')+'.':''),err:!!(r.semHolyrics&&r.semHolyrics.length)};return render()}
+      const titulos=Array.isArray(r.titulosEnviar)?r.titulosEnviar:[];
+      const txt='Culto no Holyrics: '+(r.evento.nome||r.evento.datetime)+'\n\nNovos itens na lista de mídias: '+nMidias+'.'+(r.mediaJaEstavam?'\nItens que já estavam na lista: '+r.mediaJaEstavam+'.':'')+'\nImagem: '+(r.imagem||'GENEROSIDADE 2026')+'.'+'\n\nNovos louvores na lista de letras: '+nLouvores+'.'+(titulos.length?'\nLouvores: '+titulos.join(', ')+'.':'')+(r.jaEstavam&&r.jaEstavam.length?'\nLouvores que já estavam lá: '+r.jaEstavam.join(', ')+'.':'')+(r.semHolyrics&&r.semHolyrics.length?'\nSem vínculo com o Holyrics (não serão enviados): '+r.semHolyrics.join(', ')+'.':'')+'\n\nAcrescentar agora?';
+      if(!confirm(txt)){S.hlS=null;return render()}
+      S.hlS={msg:'Enviando programação e louvores…'};render();const r2=await call(true);
+      if(!r2||r2.erro){S.hlS={msg:(r2&&r2.erro)||'Falha no envio.',err:1};return render()}
+      S.hlS={msg:'Lista de mídias: '+r2.mediaEnviadas+' novo(s), '+r2.mediaConfirmadas+' confirmado(s). Lista de letras: '+r2.enviadas+' novo(s), '+r2.confirmadas+' confirmado(s).'};
+      return render()}
+
       if(!confirm(txt)){S.hlS=null;return render()}
       S.hlS={msg:'Enviando…'};render();const r2=await call(true);
       if(!r2||r2.erro){S.hlS={msg:(r2&&r2.erro)||'Falha no envio.',err:1};return render()}
