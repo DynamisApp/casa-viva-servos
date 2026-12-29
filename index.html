@@ -536,8 +536,7 @@ document.addEventListener('click',async ev=>{
     if(a==='to-pes'){S.tab='pes';S.page='';return refresh()}
     if(a==='lead'){const p=d.p==='1';const {error}=await sb.from('servo_ministerios').update({lider:p}).eq('servo_id',d.s).eq('ministerio_id',d.m);if(error)throw error;toast(p?'Agora é líder do ministério.':'Liderança removida.')}
     if(a==='addm'){const mid=$('am-'+d.s).value;const {error}=await sb.from('servo_ministerios').insert({servo_id:d.s,ministerio_id:mid,aprovado:true});if(error)throw error;S.addFor=null;toast('Vinculado ao ministério.')}
-    
-if(a==='hl-send'){if(!S.mEv)return toast('Escolha um culto.');S.hlS={msg:'Conferindo programação e repertório no Holyrics…'};render();
+    if(a==='hl-send'){if(!S.mEv)return toast('Escolha um culto.');S.hlS={msg:'Conferindo programação e repertório no Holyrics…'};render();
       const call=async c=>{const {data,error}=await sb.functions.invoke('holyrics-biblioteca',{body:{acao:'enviar',evento_id:S.mEv,confirmar:c}});let r=data;if(error){try{r=await error.context.json()}catch(e2){r={erro:error.message}}}return r};
       const r=await call(false);
       if(!r||r.erro){S.hlS={msg:(r&&r.erro)||'Não consegui falar com o Holyrics.',err:1};return render()}
@@ -550,11 +549,6 @@ if(a==='hl-send'){if(!S.mEv)return toast('Escolha um culto.');S.hlS={msg:'Confer
       if(!r2||r2.erro){S.hlS={msg:(r2&&r2.erro)||'Falha no envio.',err:1};return render()}
       S.hlS={msg:'Lista de mídias: '+r2.mediaEnviadas+' novo(s), '+r2.mediaConfirmadas+' confirmado(s). Lista de letras: '+r2.enviadas+' novo(s), '+r2.confirmadas+' confirmado(s).'};
       return render()}
-
-      if(!confirm(txt)){S.hlS=null;return render()}
-      S.hlS={msg:'Enviando…'};render();const r2=await call(true);
-      if(!r2||r2.erro){S.hlS={msg:(r2&&r2.erro)||'Falha no envio.',err:1};return render()}
-      S.hlS={msg:'Enviadas '+r2.enviadas+' música(s) ao Holyrics'+(r2.confirmadas===r2.enviadas?' e conferidas na lista do culto.':'. Confira no Holyrics se todas apareceram.')};return render()}
     if(a==='cel-save'){const v=$('pcel').value;if(!v)return toast('Escolha a sua célula.');const sem=v==='nenhuma';const {error}=await sb.rpc('salvar_minha_celula',{p_celula:sem?null:v,p_sem:sem});if(error)throw error;S.me.celula_id=sem?null:v;S.me.sem_celula=sem;toast('Célula salva.')}
     if(a==='cel-add'){const n=$('cNew').value.trim();if(!n)return toast('Digite o nome da célula.');const {error}=await sb.from('celulas').insert({nome:n});if(error)throw error;await loadCels();toast('Célula adicionada.')}
     if(a==='cel-ren'){const n=($('cEd').value||'').trim();if(!n)return toast('Digite o nome da célula.');const {error}=await sb.from('celulas').update({nome:n}).eq('id',d.id);if(error)throw error;S.celEd=null;await loadCels();toast('Célula renomeada.')}
